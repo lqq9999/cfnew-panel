@@ -979,7 +979,7 @@ async function 获取家宽节点() {
 }
 
 async function 生成家宽链式值(链接列表) {
-  const 前置组名 = '\u26a1 CF前置';
+  const 前置组名 = '额外节点';
   const 家宽自动 = '\ud83c\udfe0 家宽自动';
   const 家宽手选 = '\ud83c\udfe0 家宽节点';
   const 节点选择 = '\ud83d\ude80 节点选择';
@@ -997,7 +997,7 @@ async function 生成家宽链式值(链接列表) {
     return { ...节点, 名称: '\ud83c\udfe0 ' + 节点.国家 + '-家宽-' + String(国家计数[节点.国家]).padStart(2, '0') };
   });
   const 头部 = [
-    '# cfnew 家宽订阅：CF 节点带路，落地是住宅宽带',
+    '# cfnew 家宽订阅：额外节点组带路，落地是住宅宽带',
     '# 内核要 1.19.25 以上，老内核不认这类节点',
     '# 节点是网友共享的，掉线很正常，家宽自动会自己往下换',
     'mixed-port: 7890',
@@ -1036,8 +1036,8 @@ async function 生成家宽链式值(链接列表) {
       '    remote-dns-resolve: true',
       '    dns: [ 8.8.8.8, 1.1.1.1 ]'
     ];
-    // 一个前置都没有就退化成直连落地，订阅至少还能用
-    if (前置名称.length) 行.push('    ' + 家宽前置字段 + ': "' + 前置组名 + '"');
+    // 前置指向最终合并配置里已有的「额外节点」组，本订阅内不生成该组
+    行.push('    ' + 家宽前置字段 + ': "' + 前置组名 + '"');
     // 证书全站同一份，第一个节点定锚点，后面引用，全量几十个节点能省下几百 KB
     if (下标 === 0) {
       行.push('    ca: &jkca |-', 缩进证书文本(证书.ca, '      '));
@@ -1053,18 +1053,12 @@ async function 生成家宽链式值(链接列表) {
   const 按速度 = 家宽项.map(项 => 项.名称);
   const 按国家 = 家宽项.slice().sort((甲, 乙) => 甲.国家 === 乙.国家 ? 0 : (甲.国家 < 乙.国家 ? -1 : 1)).map(项 => 项.名称);
   const 分组段 = [解码64('cHJveHktZ3JvdXBzOg==')];
-  if (前置名称.length) {
-    分组段.push('  - name: "' + 前置组名 + '"', '    type: url-test',
-      '    url: https://www.gstatic.com/generate_204', '    interval: 300', '    tolerance: 50',
-      '    proxies:', 列出(前置名称));
-  }
   // 全量几十个节点，测一轮就是几十次握手，所以间隔拉长、用到才测
   分组段.push('  - name: "' + 家宽自动 + '"', '    type: fallback',
     '    url: https://www.gstatic.com/generate_204', '    interval: 1800', '    lazy: true',
     '    proxies:', 列出(按速度));
   分组段.push('  - name: "' + 家宽手选 + '"', '    type: select', '    proxies:', 列出(按国家));
   const 主选列表 = ['      - "' + 家宽自动 + '"', '      - "' + 家宽手选 + '"'];
-  if (前置名称.length) 主选列表.push('      - "' + 前置组名 + '"');
   主选列表.push('      - DIRECT');
   分组段.push('  - name: "' + 节点选择 + '"', '    type: select', '    proxies:', 主选列表.join('\n'));
   const 规则段 = [
